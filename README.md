@@ -7,9 +7,9 @@
 <br />
 
 
-# cmsrs3-nuxt
+# cmsrs-nuxt
 
-Nuxt frontend for the **cmsrs3 headless CMS**.
+Nuxt frontend for the **cmsrs headless CMS**.
 
 ## Setup
 
@@ -41,4 +41,4 @@ ts-node generate-sitemap.ts
 
 ## Server code 
 
-https://github.com/cmsrs/cmsrs3
+https://github.com/cmsrs/cmsrs-laravel
