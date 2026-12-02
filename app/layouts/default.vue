@@ -94,7 +94,7 @@ const companyData = computed(() => {
               v-for="menu in store.menus"
               :key="menu.menu_name"
               class="nav-item"
-              :class="{ dropdown: menu.pages?.length > 1 }"
+              :class="{ dropdown: menu.pages?.length > 1 || menu.pages?.[0]?.children?.length > 0 }"
             >
               <NuxtLink
                 v-if="menu.pages?.length === 0"
@@ -102,6 +102,14 @@ const companyData = computed(() => {
                 :to="menu.url?.[lang]"
               >
                 {{ menu.menu_name?.[lang] }}
+              </NuxtLink>
+
+              <NuxtLink
+                v-else-if="menu.pages?.length === 1 && !menu.pages[0]?.children?.length"
+                class="nav-link"
+                :to="menu.pages[0]?.url?.[lang]"
+              >
+                {{ menu.pages[0]?.short_title?.[lang] }}
               </NuxtLink>
 
               <template v-else>
