@@ -32,10 +32,19 @@ if (!isHome && !pageId) {
 
 // 6. Pobranie danych strony
 let page = null
+let products: any[] = []
 if (!isHome && pageId) {
   const pageResponse: any = await $fetch(`${config.public.apiBase}/page/${pageId}/${store.currentLang}`)
   if (!pageResponse?.success) throw createError({ statusCode: 404 })
   page = pageResponse.data
+
+  if (page.type === 'shop') {
+    const productsResponse: any = await $fetch(`${config.public.apiBase}/products/${pageId}/${store.currentLang}`)
+    if (!productsResponse?.success) {
+      throw createError({ statusCode: 500, message: 'Failed to fetch products' })
+    }
+    products = productsResponse.data?.products ?? []
+  }
 
   const pageUrl = store.pageUrls[pageId]
   useHead({
@@ -161,10 +170,11 @@ const contact = async (event: Event) => {
       <!-- Strona sklepu -->
       <div v-else-if="page.type === 'shop'">
         <div class="row">
-          <div v-for="product in page.products" :key="product.id" class="col-md-6 mb-5">
+          <div v-for="product in products" :key="product.id" class="col-md-6 mb-5">
             <div class="row">
               <div class="col">
-                  <img 
+                  <img
+                    v-if="product.images?.[0]?.fs?.medium"
                     class="m-3" 
                     :src="`${config.public.domain}${product.images[0].fs.medium}`"
                     :alt="product.images[0].alt || product.product_name"
@@ -172,7 +182,6 @@ const contact = async (event: Event) => {
                 <ul class="ms-3 list-unstyled">
                   <li class="product-test">{{ productTestInfo }}</li>                  
                   <li>{{ product.product_name }}</li>
-                  <li>Nazwa: {{ product.product_name }}</li>
                   <li v-if="product.sku">Sku: {{ product.sku }}</li>
                   <li>Cena: {{ product.price_description }}</li>
                   <li v-if="product.product_description">{{ product.product_description }}</li>

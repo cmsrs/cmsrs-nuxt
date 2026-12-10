@@ -40,13 +40,24 @@ const mockStore = {
           },
           short_title: { en: 'About me', pl: 'O mnie' },
           children: []
+        },
+        {
+          page_id: 8,
+          url: {
+            en: '/en/cms/shop/books',
+            pl: '/pl/cms/sklep/ksiazki'
+          },
+          short_title: { en: 'Shop', pl: 'Sklep' },
+          children: []
         }
       ]
     }
   ],
   urlMap: {
     '/en/cms/about/about-me': 7,
-    '/pl/cms/o-mnie/o-mnie': 7
+    '/pl/cms/o-mnie/o-mnie': 7,
+    '/en/cms/shop/books': 8,
+    '/pl/cms/sklep/ksiazki': 8
   },
   pageUrls: {
     7: {
@@ -91,6 +102,44 @@ registerEndpoint('/api/headless/page/7/pl', {
   })
 })
 
+registerEndpoint('/api/headless/page/8/en', {
+  handler: () => ({
+    success: true,
+    data: {
+      id: 8,
+      title: 'Shop',
+      type: 'shop',
+      content: ''
+    }
+  })
+})
+
+const productApiHandler = vi.fn(() => ({
+  success: true,
+  data: {
+    products: [{
+      id: 149,
+      sku: 'DOC-PRODUCT-1',
+      price: 125,
+      price_description: '$1.25',
+      product_name: 'Documented product',
+      product_description: 'Product description',
+      images: [],
+      tags: []
+    }],
+    pagination: {
+      current_page: 1,
+      per_page: 12,
+      total: 1,
+      last_page: 1
+    }
+  }
+}))
+
+registerEndpoint('/api/headless/products/8/en', {
+  handler: productApiHandler
+})
+
 describe('Slug page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -117,5 +166,28 @@ describe('Slug page', () => {
     expect(mockStore.setCurrentLang).toHaveBeenCalledWith('pl')
     expect(wrapper.html()).toContain('O mnie')
     expect(wrapper.html()).toContain('To jest strona o mnie')
+  })
+
+  it('fetches and renders products separately for a shop page', async () => {
+    mockRoutePath = '/en/cms/shop/books'
+    const wrapper = await mountSuspended(SlugPage, {
+      route: mockRoutePath
+    })
+
+    expect(productApiHandler).toHaveBeenCalledOnce()
+    expect(wrapper.html()).toContain('Documented product')
+    expect(wrapper.html()).toContain('DOC-PRODUCT-1')
+    expect(wrapper.html()).toContain('$1.25')
+    expect(wrapper.html()).toContain('Product description')
+    expect(wrapper.find('img').exists()).toBe(false)
+  })
+
+  it('does not request products for a regular page', async () => {
+    mockRoutePath = '/en/cms/about/about-me'
+    await mountSuspended(SlugPage, {
+      route: mockRoutePath
+    })
+
+    expect(productApiHandler).not.toHaveBeenCalled()
   })
 })
