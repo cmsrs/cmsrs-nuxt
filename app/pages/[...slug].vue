@@ -32,18 +32,58 @@ if (!isHome && !pageId) {
 
 // 6. Pobranie danych strony
 let page = null
-let products: any[] = []
+const products = ref<any[]>([])
+const productsError = ref('')
+const productPage = ref(1)
+const productSortBy = ref('created_at')
+const productSortDirection = ref<'asc' | 'desc'>('desc')
+const productPagination = ref({
+  current_page: 1,
+  last_page: 1,
+  per_page: 12,
+  total: 0
+})
+
+const loadProducts = async () => {
+  const query = new URLSearchParams({
+    page: String(productPage.value),
+    sort_by: productSortBy.value,
+    sort_direction: productSortDirection.value
+  })
+
+  try {
+    const productsResponse: any = await $fetch(
+      `${config.public.apiBase}/products/${pageId}/${store.currentLang}?${query.toString()}`
+    )
+    if (!productsResponse?.success) throw new Error('Failed to fetch products')
+
+    products.value = productsResponse.data?.products ?? []
+    productPagination.value = productsResponse.data?.pagination ?? productPagination.value
+    productsError.value = ''
+  } catch {
+    products.value = []
+    productsError.value = 'Error: Failed to fetch products'
+  }
+}
+
+const changeProductSort = async () => {
+  productPage.value = 1
+  await loadProducts()
+}
+
+const changeProductPage = async (pageNumber: number) => {
+  if (pageNumber < 1 || pageNumber > productPagination.value.last_page) return
+  productPage.value = pageNumber
+  await loadProducts()
+}
+
 if (!isHome && pageId) {
   const pageResponse: any = await $fetch(`${config.public.apiBase}/page/${pageId}/${store.currentLang}`)
   if (!pageResponse?.success) throw createError({ statusCode: 404 })
   page = pageResponse.data
 
   if (page.type === 'shop') {
-    const productsResponse: any = await $fetch(`${config.public.apiBase}/products/${pageId}/${store.currentLang}`)
-    if (!productsResponse?.success) {
-      throw createError({ statusCode: 500, message: 'Failed to fetch products' })
-    }
-    products = productsResponse.data?.products ?? []
+    await loadProducts()
   }
 
   const pageUrl = store.pageUrls[pageId]
@@ -169,6 +209,36 @@ const contact = async (event: Event) => {
 
       <!-- Strona sklepu -->
       <div v-else-if="page.type === 'shop'">
+        <div class="row mb-4 align-items-end">
+          <div class="col-sm-5 col-md-4">
+            <label for="product-sort-by" class="form-label">Sortuj według</label>
+            <select
+              id="product-sort-by"
+              v-model="productSortBy"
+              class="form-select"
+              @change="changeProductSort"
+            >
+              <option value="created_at">Data utworzenia</option>
+              <option value="updated_at">Data aktualizacji</option>
+              <option value="name">Nazwa</option>
+              <option value="price">Cena</option>
+            </select>
+          </div>
+          <div class="col-sm-5 col-md-4">
+            <label for="product-sort-direction" class="form-label">Kierunek sortowania</label>
+            <select
+              id="product-sort-direction"
+              v-model="productSortDirection"
+              class="form-select"
+              @change="changeProductSort"
+            >
+              <option value="asc">Rosnąco</option>
+              <option value="desc">Malejąco</option>
+            </select>
+          </div>
+        </div>
+
+        <p v-if="productsError" class="alert alert-danger" role="alert">{{ productsError }}</p>
         <div class="row">
           <div v-for="product in products" :key="product.id" class="col-md-6 mb-5">
             <div class="row">
@@ -190,6 +260,34 @@ const contact = async (event: Event) => {
             </div>
           </div>
         </div>
+
+        <nav v-if="productPagination.last_page > 1" aria-label="Product pagination">
+          <ul class="pagination">
+            <li class="page-item" :class="{ disabled: productPagination.current_page <= 1 }">
+              <button
+                class="page-link"
+                type="button"
+                :disabled="productPagination.current_page <= 1"
+                @click="changeProductPage(productPagination.current_page - 1)"
+              >
+                Previous
+              </button>
+            </li>
+            <li class="page-item disabled">
+              <span class="page-link">{{ productPagination.current_page }} / {{ productPagination.last_page }}</span>
+            </li>
+            <li class="page-item" :class="{ disabled: productPagination.current_page >= productPagination.last_page }">
+              <button
+                class="page-link"
+                type="button"
+                :disabled="productPagination.current_page >= productPagination.last_page"
+                @click="changeProductPage(productPagination.current_page + 1)"
+              >
+                Next
+              </button>
+            </li>
+          </ul>
+        </nav>
       </div>
 
       <!-- Zwykła strona z treścią i obrazkami -->
