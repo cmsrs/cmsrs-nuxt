@@ -1,6 +1,7 @@
 // tests/nuxt/slug.spec.ts
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mountSuspended, registerEndpoint, mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import SlugPage from '~/pages/[...slug].vue'
 
 // Mock useRoute to return the path from the test
@@ -114,27 +115,33 @@ registerEndpoint('/api/headless/page/8/en', {
   })
 })
 
-const productApiHandler = vi.fn(() => ({
-  success: true,
-  data: {
-    products: [{
-      id: 149,
-      sku: 'DOC-PRODUCT-1',
-      price: 125,
-      price_description: '$1.25',
-      product_name: 'Documented product',
-      product_description: 'Product description',
-      images: [],
-      tags: []
-    }],
-    pagination: {
-      current_page: 1,
-      per_page: 12,
-      total: 1,
-      last_page: 1
+const productApiHandler = vi.fn((event: any) => {
+  const requestUrl = event.node.req.url
+  const query = new URL(requestUrl, 'http://localhost').searchParams
+  const currentPage = Number(query.get('page') || 1)
+
+  return {
+    success: true,
+    data: {
+      products: [{
+        id: 149 + currentPage,
+        sku: 'DOC-PRODUCT-1',
+        price: 125,
+        price_description: '$1.25',
+        product_name: currentPage === 1 ? 'Documented product' : 'Product on page 2',
+        product_description: 'Product description',
+        images: [],
+        tags: []
+      }],
+      pagination: {
+        current_page: currentPage,
+        per_page: 1,
+        total: 2,
+        last_page: 2
+      }
     }
   }
-}))
+})
 
 registerEndpoint('/api/headless/products/8/en', {
   handler: productApiHandler
@@ -175,10 +182,15 @@ describe('Slug page', () => {
     })
 
     expect(productApiHandler).toHaveBeenCalledOnce()
+    const requestUrl = productApiHandler.mock.calls[0][0].node.req.url
+    expect(new URL(requestUrl, 'http://localhost').searchParams.get('page')).toBe('1')
+    expect(new URL(requestUrl, 'http://localhost').searchParams.get('sort_by')).toBe('created_at')
+    expect(new URL(requestUrl, 'http://localhost').searchParams.get('sort_direction')).toBe('desc')
     expect(wrapper.html()).toContain('Documented product')
     expect(wrapper.html()).toContain('DOC-PRODUCT-1')
     expect(wrapper.html()).toContain('$1.25')
     expect(wrapper.html()).toContain('Product description')
+    expect(wrapper.html()).toContain('Test Product')
     expect(wrapper.find('img').exists()).toBe(false)
   })
 
@@ -189,5 +201,40 @@ describe('Slug page', () => {
     })
 
     expect(productApiHandler).not.toHaveBeenCalled()
+  })
+
+  it('requests the next product page and updates the pagination display', async () => {
+    mockRoutePath = '/en/cms/shop/books'
+    const wrapper = await mountSuspended(SlugPage, {
+      route: mockRoutePath
+    })
+
+    await wrapper.findAll('.pagination button')[1].trigger('click')
+    await flushPromises()
+
+    expect(productApiHandler).toHaveBeenCalledTimes(2)
+    const requestUrl = productApiHandler.mock.calls[1][0].node.req.url
+    expect(new URL(requestUrl, 'http://localhost').searchParams.get('page')).toBe('2')
+    expect(wrapper.html()).toContain('Product on page 2')
+    expect(wrapper.html()).toContain('2 / 2')
+  })
+
+  it('requests products again with selected sort column and direction', async () => {
+    mockRoutePath = '/en/cms/shop/books'
+    const wrapper = await mountSuspended(SlugPage, {
+      route: mockRoutePath
+    })
+
+    await wrapper.get('#product-sort-by').setValue('price')
+    await flushPromises()
+    await wrapper.get('#product-sort-direction').setValue('asc')
+    await flushPromises()
+
+    expect(productApiHandler).toHaveBeenCalledTimes(3)
+    const sortColumnRequest = productApiHandler.mock.calls[1][0].node.req.url
+    const sortDirectionRequest = productApiHandler.mock.calls[2][0].node.req.url
+    expect(new URL(sortColumnRequest, 'http://localhost').searchParams.get('sort_by')).toBe('price')
+    expect(new URL(sortDirectionRequest, 'http://localhost').searchParams.get('sort_direction')).toBe('asc')
+    expect(new URL(sortDirectionRequest, 'http://localhost').searchParams.get('page')).toBe('1')
   })
 })
