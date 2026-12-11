@@ -1,0 +1,15 @@
+{
+  "sortBy": "Sort by",
+  "sortDirection": "Sort direction",
+  "createdAt": "Creation date",
+  "updatedAt": "Update date",
+  "name": "Name",
+  "price": "Price",
+  "ascending": "Ascending",
+  "descending": "Descending",
+  "testProduct": "Test Product",
+  "previous": "Previous",
+  "next": "Next",
+  "sku": "SKU",
+  "priceLabel": "Price:"
+}

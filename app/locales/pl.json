@@ -1,0 +1,15 @@
+{
+  "sortBy": "Sortuj według",
+  "sortDirection": "Kierunek sortowania",
+  "createdAt": "Data utworzenia",
+  "updatedAt": "Data aktualizacji",
+  "name": "Nazwa",
+  "price": "Cena",
+  "ascending": "Rosnąco",
+  "descending": "Malejąco",
+  "testProduct": "Produkt testowy",
+  "previous": "Poprzednia",
+  "next": "Następna",
+  "sku": "SKU",
+  "priceLabel": "Cena:"
+}

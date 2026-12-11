@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 const store = useAppStore()
+const t = useTranslations()
 const config = useRuntimeConfig()
 const route = useRoute()
 
@@ -112,14 +113,6 @@ if (!isHome && pageId) {
 
 }
 
-// Komunikat productTestInfo w zależności od języka
-const productTestInfo = computed(() => {
-  return store.currentLang === 'pl'
-    ? 'Produkt testowy'
-    : 'Test Product'
-})
-
-
 // Dane formularza kontaktowego (tylko dla stron kontaktowych)
 const email = ref('')
 const message = ref('')
@@ -211,29 +204,29 @@ const contact = async (event: Event) => {
       <div v-else-if="page.type === 'shop'">
         <div class="row mb-4 align-items-end">
           <div class="col-sm-5 col-md-4">
-            <label for="product-sort-by" class="form-label">Sortuj według</label>
+            <label for="product-sort-by" class="form-label">{{ t('sortBy') }}</label>
             <select
               id="product-sort-by"
               v-model="productSortBy"
               class="form-select"
               @change="changeProductSort"
             >
-              <option value="created_at">Data utworzenia</option>
-              <option value="updated_at">Data aktualizacji</option>
-              <option value="name">Nazwa</option>
-              <option value="price">Cena</option>
+              <option value="created_at">{{ t('createdAt') }}</option>
+              <option value="updated_at">{{ t('updatedAt') }}</option>
+              <option value="name">{{ t('name') }}</option>
+              <option value="price">{{ t('price') }}</option>
             </select>
           </div>
           <div class="col-sm-5 col-md-4">
-            <label for="product-sort-direction" class="form-label">Kierunek sortowania</label>
+            <label for="product-sort-direction" class="form-label">{{ t('sortDirection') }}</label>
             <select
               id="product-sort-direction"
               v-model="productSortDirection"
               class="form-select"
               @change="changeProductSort"
             >
-              <option value="asc">Rosnąco</option>
-              <option value="desc">Malejąco</option>
+              <option value="asc">{{ t('ascending') }}</option>
+              <option value="desc">{{ t('descending') }}</option>
             </select>
           </div>
         </div>
@@ -250,10 +243,10 @@ const contact = async (event: Event) => {
                     :alt="product.images[0].alt || product.product_name"
                   />
                 <ul class="ms-3 list-unstyled">
-                  <li class="product-test">{{ productTestInfo }}</li>                  
+                  <li class="product-test">{{ t('testProduct') }}</li>
                   <li>{{ product.product_name }}</li>
-                  <li v-if="product.sku">Sku: {{ product.sku }}</li>
-                  <li>Cena: {{ product.price_description }}</li>
+                  <li v-if="product.sku">{{ t('sku') }}: {{ product.sku }}</li>
+                  <li>{{ t('priceLabel') }} {{ product.price_description }}</li>
                   <li v-if="product.product_description">{{ product.product_description }}</li>
                 </ul>
               </div>
@@ -270,7 +263,7 @@ const contact = async (event: Event) => {
                 :disabled="productPagination.current_page <= 1"
                 @click="changeProductPage(productPagination.current_page - 1)"
               >
-                Previous
+                {{ t('previous') }}
               </button>
             </li>
             <li class="page-item disabled">
@@ -283,7 +276,7 @@ const contact = async (event: Event) => {
                 :disabled="productPagination.current_page >= productPagination.last_page"
                 @click="changeProductPage(productPagination.current_page + 1)"
               >
-                Next
+                {{ t('next') }}
               </button>
             </li>
           </ul>
