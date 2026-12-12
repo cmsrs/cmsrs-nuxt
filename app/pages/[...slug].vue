@@ -103,7 +103,7 @@ if (!isHome && pageId) {
       },
       ...(store.langs.length > 1
         ? store.langs.map(lang => ({
-            rel: 'alternate',
+            rel: 'alternate' as const,
             hreflang: lang,
             href: config.public.domain + (pageUrl?.[lang])
           }))

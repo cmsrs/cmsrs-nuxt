@@ -14,7 +14,7 @@ export const useLocale = () => {
     const firstSegment = pathParts[0] || ''
     
 
-    // Strona główna
+    // main page
     const isHome = currentPath === '/'
     const isRoot = pathParts.length === 0 || 
                    (pathParts.length === 1 && store.langs.includes(firstSegment))
@@ -23,14 +23,13 @@ export const useLocale = () => {
       return locale === store.defaultLang ? '/' : `/${locale}`
     }
 
-    // Znajdź page_id na podstawie bieżącego URL
+    //  search page_id base on current URL
     const pageId = store.urlMap[currentPath]
     if (pageId && store.pageUrls[pageId]?.[locale]) {
       return store.pageUrls[pageId][locale]
     }
 
-    // Fallback – tylko gdyby coś poszło nie tak
-    console.warn(`[useLocale] Brak URL dla strony ${pageId} w języku ${locale}`)
+    console.warn(`[useLocale] lack of URL for page ${pageId} in language ${locale}`)
     return '/'
   }
 
